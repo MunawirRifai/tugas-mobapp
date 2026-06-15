@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/quiz_provider.dart';
-import 'manage_questions_screen.dart';
 
 class CreateRoomScreen extends StatefulWidget {
   const CreateRoomScreen({super.key});
@@ -28,16 +27,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         ),
       );
 
-      // Navigate to ManageQuestionsScreen directly so they can add questions
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ManageQuestionsScreen(
-            roomId: provider.currentRoom!.id,
-            roomName: provider.currentRoom!.name,
-          ),
-        ),
-      );
+      // Return the newly created room so the dashboard can handle pushing the questions screen
+      Navigator.pop(context, provider.currentRoom);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

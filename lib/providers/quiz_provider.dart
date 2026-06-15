@@ -17,6 +17,7 @@ class QuizProvider with ChangeNotifier {
   QuestionModel? _currentQuestion;
   bool _isLoading = false;
   String? _errorMessage;
+  bool _hasBeenKicked = false;
 
   // Realtime channels
   RealtimeChannel? _roomChannel;
@@ -35,6 +36,7 @@ class QuizProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   Set<String> get skippedUserIds => _skippedUserIds;
+  bool get hasBeenKicked => _hasBeenKicked;
 
   bool get isHost => _currentRoom?.hostId == _client.auth.currentUser?.id;
 
@@ -345,12 +347,25 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
+  // Kick Participant
+  Future<void> kickParticipant(String userId) async {
+    if (_currentRoom == null) return;
+    await _client
+        .from('participants')
+        .delete()
+        .eq('room_id', _currentRoom!.id)
+        .eq('user_id', userId);
+    // Refresh list immediately for snappy Host UI
+    await _loadParticipants(_currentRoom!.id);
+  }
+
   // --- Participant Functions ---
 
   // Join Room
   Future<bool> joinRoom(String code) async {
     _isLoading = true;
     _errorMessage = null;
+    _hasBeenKicked = false;
     notifyListeners();
 
     try {
@@ -385,13 +400,29 @@ class QuizProvider with ChangeNotifier {
           .maybeSingle();
       final username = profile?['username'] ?? email?.split('@').first ?? 'Player';
 
-      // Insert participant (upsert)
-      await _client.from('participants').upsert({
-        'room_id': room.id,
-        'user_id': userId,
-        'username': username,
-        'score': 0,
-      });
+      // Check if participant already exists in the room
+      final existingParticipant = await _client
+          .from('participants')
+          .select()
+          .eq('room_id', room.id)
+          .eq('user_id', userId)
+          .maybeSingle();
+
+      if (existingParticipant == null) {
+        // Insert new participant
+        await _client.from('participants').insert({
+          'room_id': room.id,
+          'user_id': userId,
+          'username': username,
+          'score': 0,
+        });
+      } else {
+        // Update existing participant (reset score to 0)
+        await _client.from('participants').update({
+          'username': username,
+          'score': 0,
+        }).eq('room_id', room.id).eq('user_id', userId);
+      }
 
       _currentRoom = room;
       _questions = [];
@@ -538,18 +569,13 @@ class QuizProvider with ChangeNotifier {
         )
         .subscribe();
 
-    // 2. Participants Channel - listen to participants list changes (joining, score changes)
+    // 2. Participants Channel - listen to participants list changes (joining, score changes, kicks)
     _participantsChannel = _client
         .channel('participants:$roomId')
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'participants',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'room_id',
-            value: roomId,
-          ),
           callback: (payload) async {
             debugPrint('Participants updated');
             // Refresh list from DB
@@ -591,6 +617,16 @@ class QuizProvider with ChangeNotifier {
           .order('score', ascending: false);
 
       _participants = (response as List).map((p) => ParticipantModel.fromJson(p)).toList();
+      
+      // Check if current user has been kicked
+      final userId = _client.auth.currentUser?.id;
+      if (userId != null && _currentRoom != null && !isHost) {
+        final hasMe = _participants.any((p) => p.userId == userId);
+        if (!hasMe) {
+          _hasBeenKicked = true;
+        }
+      }
+
       notifyListeners();
     } catch (e) {
       debugPrint('Error loading participants: $e');
@@ -629,13 +665,30 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
-  void leaveRoom() {
+  Future<void> leaveRoom() async {
+    final userId = _client.auth.currentUser?.id;
+    if (_currentRoom != null && userId != null) {
+      try {
+        final isHost = _currentRoom!.hostId == userId;
+        if (!isHost && _currentRoom!.status == 'waiting') {
+          await _client
+              .from('participants')
+              .delete()
+              .eq('room_id', _currentRoom!.id)
+              .eq('user_id', userId);
+        }
+      } catch (e) {
+        debugPrint('Error leaving room on DB: $e');
+      }
+    }
+
     unsubscribeFromRoom();
     _currentRoom = null;
     _questions = [];
     _participants = [];
     _buzzerLogs = [];
     _currentQuestion = null;
+    _hasBeenKicked = false;
     notifyListeners();
   }
 

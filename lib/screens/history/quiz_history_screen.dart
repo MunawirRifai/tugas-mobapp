@@ -26,15 +26,30 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     });
 
     try {
+      final currentUserId = Supabase.instance.client.auth.currentUser?.id;
       final response = await Supabase.instance.client
           .from('rooms')
           .select('*, participants(*)')
           .eq('status', 'finished')
           .order('created_at', ascending: false);
 
+      final list = List<Map<String, dynamic>>.from(response);
+      List<Map<String, dynamic>> filteredRooms = [];
+      if (currentUserId != null) {
+        filteredRooms = list.where((room) {
+          final hostId = room['host_id'];
+          if (hostId == currentUserId) return true;
+
+          final participants = room['participants'] as List? ?? [];
+          return participants.any((p) => p['user_id'] == currentUserId);
+        }).toList();
+      } else {
+        filteredRooms = list;
+      }
+
       if (mounted) {
         setState(() {
-          _historyRooms = List<Map<String, dynamic>>.from(response);
+          _historyRooms = filteredRooms;
           _isLoading = false;
         });
       }

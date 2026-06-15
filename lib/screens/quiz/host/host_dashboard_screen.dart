@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../models/room_model.dart';
 import '../../../providers/quiz_provider.dart';
 import 'create_room_screen.dart';
 import 'manage_questions_screen.dart';
@@ -263,10 +264,23 @@ class _HostDashboardScreenState extends State<HostDashboardScreen> {
         backgroundColor: Colors.amber.shade700,
         foregroundColor: Colors.white,
         onPressed: () {
-          Navigator.push(
+          Navigator.push<RoomModel>(
             context,
             MaterialPageRoute(builder: (context) => const CreateRoomScreen()),
-          ).then((_) => _loadHostRooms());
+          ).then((newRoom) {
+            _loadHostRooms();
+            if (newRoom != null && mounted) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ManageQuestionsScreen(
+                    roomId: newRoom.id,
+                    roomName: newRoom.name,
+                  ),
+                ),
+              ).then((_) => _loadHostRooms());
+            }
+          });
         },
         child: const Icon(Icons.add),
       ),

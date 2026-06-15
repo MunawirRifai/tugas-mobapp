@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:tubes_mobapp/login.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tubes_mobapp/screens/quiz/quiz_hub_screen.dart';
 import 'package:tubes_mobapp/screens/game/quiz_templates_screen.dart';
 import 'package:tubes_mobapp/screens/history/quiz_history_screen.dart';
-
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:tubes_mobapp/providers/quiz_provider.dart';
+import 'package:tubes_mobapp/screens/quiz/participant/participant_waiting_room_screen.dart';
+import 'package:provider/provider.dart';
 class DashboardPage extends StatefulWidget {
   @override
   _DashboardPageState createState() => _DashboardPageState();
@@ -66,38 +70,10 @@ class _DashboardPageState extends State<DashboardPage> {
       },
     );
     if (shouldLogout == true) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => Center(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 10),
-                  Text("Logging out..."),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
       try {
         await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
-        if (mounted) {
-          Navigator.of(context, rootNavigator: true).pop();
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => LoginPage()),
-            (route) => false,
-          );
-        }
       } catch (e) {
         if (mounted) {
-          Navigator.of(context, rootNavigator: true).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Logout failed: ${e.toString()}'),
@@ -202,6 +178,8 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   User? _currentUser;
   Map<String, dynamic>? _userProfile;
+  File? _avatarFile;
+  final _secureStorage = const FlutterSecureStorage();
 
   @override
   void initState() {
@@ -213,6 +191,18 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       _currentUser = Supabase.instance.client.auth.currentUser;
       if (_currentUser != null) {
+        final avatarPath = await _secureStorage.read(key: 'avatar_path_${_currentUser!.id}');
+        if (avatarPath != null) {
+          final file = File(avatarPath);
+          if (await file.exists()) {
+            if (mounted) {
+              setState(() {
+                _avatarFile = file;
+              });
+            }
+          }
+        }
+
         final response = await Supabase.instance.client
             .from('user_profiles')
             .select()
@@ -226,6 +216,35 @@ class _ProfilePageState extends State<ProfilePage> {
       }
     } catch (e) {
       print('Error loading user data: $e');
+    }
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 500,
+        maxHeight: 500,
+        imageQuality: 85,
+      );
+      if (pickedFile != null && _currentUser != null) {
+        final file = File(pickedFile.path);
+        setState(() {
+          _avatarFile = file;
+        });
+        await _secureStorage.write(
+          key: 'avatar_path_${_currentUser!.id}',
+          value: pickedFile.path,
+        );
+      }
+    } catch (e) {
+      print('Error picking image: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memilih gambar: $e'), backgroundColor: Colors.red),
+        );
+      }
     }
   }
 
@@ -305,6 +324,125 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  void _editProfile() {
+    final TextEditingController fullNameController =
+        TextEditingController(text: _userProfile?['full_name'] ?? '');
+    final TextEditingController usernameController =
+        TextEditingController(text: _userProfile?['username'] ?? '');
+    final formKey = GlobalKey<FormState>();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setStateDialog) {
+          return AlertDialog(
+            title: const Text('Edit Profile'),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: fullNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Lengkap',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama lengkap tidak boleh kosong';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: usernameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Username',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Username tidak boleh kosong';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(context),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (!formKey.currentState!.validate()) return;
+                        
+                        setStateDialog(() {
+                          isSaving = true;
+                        });
+                        
+                        try {
+                          await Supabase.instance.client
+                              .from('user_profiles')
+                              .update({
+                                'full_name': fullNameController.text.trim(),
+                                'username': usernameController.text.trim(),
+                              })
+                              .eq('user_id', _currentUser!.id);
+                          
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            _loadUserData();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Profil berhasil diperbarui!'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          setStateDialog(() {
+                            isSaving = false;
+                          });
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Gagal memperbarui profil: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                child: isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('Simpan'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -324,12 +462,41 @@ class _ProfilePageState extends State<ProfilePage> {
               padding: const EdgeInsets.all(20.0),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.white,
-                    backgroundImage: AssetImage('lib/images/munawir.jpeg'),
+                  Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundColor: Colors.white24,
+                        backgroundImage: _avatarFile != null
+                            ? FileImage(_avatarFile!)
+                            : null,
+                        child: _avatarFile == null
+                            ? const Icon(
+                                Icons.person,
+                                size: 50,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: InkWell(
+                          onTap: _pickImage,
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Colors.white,
+                            child: const Icon(
+                              Icons.camera_alt,
+                              size: 14,
+                              color: Colors.blueAccent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 15),
+                  const SizedBox(height: 15),
                   Text(
                     _userProfile?['full_name'] ??
                         _currentUser?.email?.split('@').first ??
@@ -392,14 +559,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   title: const Text('Edit Profile'),
                   subtitle: const Text('Ubah nama atau username'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Fitur akan segera hadir'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
+                  onTap: _editProfile,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -983,6 +1143,10 @@ class _QRScannerMockPageState extends State<QRScannerMockPage>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _animation;
+  final MobileScannerController _cameraController = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+  );
+  bool _isScanning = true;
 
   @override
   void initState() {
@@ -996,8 +1160,106 @@ class _QRScannerMockPageState extends State<QRScannerMockPage>
 
   @override
   void dispose() {
+    _cameraController.dispose();
     _animationController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onQRScanned(String code) async {
+    if (!_isScanning) return;
+
+    setState(() {
+      _isScanning = false;
+    });
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text("QR Code terdeteksi! Menghubungkan ke room: $code"),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    try {
+      final provider = Provider.of<QuizProvider>(context, listen: false);
+      final success = await provider.joinRoom(code);
+      if (success && provider.currentRoom != null && mounted) {
+        navigator.push(
+          MaterialPageRoute(
+            builder: (context) => const ParticipantWaitingRoomScreen(),
+          ),
+        ).then((_) {
+          if (mounted) {
+            setState(() {
+              _isScanning = true;
+            });
+          }
+        });
+      } else {
+        if (mounted) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('Gagal bergabung: ${provider.errorMessage ?? "Room tidak aktif"}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          setState(() {
+            _isScanning = true;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text("Error mendeteksi QR Code: $e"),
+            backgroundColor: Colors.red,
+          ),
+        );
+        setState(() {
+          _isScanning = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _pickImageAndScan() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+    if (image == null) return;
+
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text("Membaca QR Code dari galeri..."),
+        backgroundColor: Colors.blue,
+      ),
+    );
+
+    try {
+      final barcodeCapture = await _cameraController.analyzeImage(image.path);
+      if (barcodeCapture != null && barcodeCapture.barcodes.isNotEmpty) {
+        final code = barcodeCapture.barcodes.first.rawValue;
+        if (code != null) {
+          _onQRScanned(code);
+        } else {
+          throw Exception("QR Code kosong");
+        }
+      } else {
+        throw Exception("Tidak ada QR Code yang terdeteksi pada gambar");
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Gagal memindai gambar: ${e.toString()}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -1034,7 +1296,23 @@ class _QRScannerMockPageState extends State<QRScannerMockPage>
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.blue, width: 4),
                       borderRadius: BorderRadius.circular(16),
-                      color: Colors.black26,
+                      color: Colors.black,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: MobileScanner(
+                        controller: _cameraController,
+                        onDetect: (capture) {
+                          final List<Barcode> barcodes = capture.barcodes;
+                          for (final barcode in barcodes) {
+                            if (barcode.rawValue != null) {
+                              final code = barcode.rawValue!;
+                              _onQRScanned(code);
+                              break;
+                            }
+                          }
+                        },
+                      ),
                     ),
                   ),
                   AnimatedBuilder(
@@ -1078,14 +1356,7 @@ class _QRScannerMockPageState extends State<QRScannerMockPage>
                       ),
                       icon: const Icon(Icons.photo_library),
                       label: const Text("Pilih Gambar"),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text("Membuka Galeri..."),
-                            backgroundColor: Colors.blue,
-                          ),
-                        );
-                      },
+                      onPressed: _pickImageAndScan,
                     ),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
@@ -1104,39 +1375,72 @@ class _QRScannerMockPageState extends State<QRScannerMockPage>
                           context: context,
                           builder: (context) {
                             final codeController = TextEditingController();
-                            return AlertDialog(
-                              title: const Text("Input Room Code"),
-                              content: TextField(
-                                controller: codeController,
-                                decoration: const InputDecoration(
-                                  labelText: "Kode Room",
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  child: const Text("Batal"),
-                                ),
-                                ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.blue,
-                                    foregroundColor: Colors.white,
+                            bool isJoining = false;
+                            return StatefulBuilder(
+                              builder: (context, setStateDialog) {
+                                return AlertDialog(
+                                  title: const Text("Input Room Code"),
+                                  content: TextField(
+                                    controller: codeController,
+                                    keyboardType: TextInputType.number,
+                                    decoration: const InputDecoration(
+                                      labelText: "Kode Room",
+                                      border: OutlineInputBorder(),
+                                    ),
                                   ),
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    if (codeController.text.isNotEmpty) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text("Mencoba gabung room ${codeController.text}..."),
-                                          backgroundColor: Colors.green,
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  child: const Text("Gabung"),
-                                ),
-                              ],
+                                  actions: [
+                                    TextButton(
+                                      onPressed: isJoining ? null : () => Navigator.pop(context),
+                                      child: const Text("Batal"),
+                                    ),
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.blue,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      onPressed: isJoining
+                                          ? null
+                                          : () async {
+                                              final code = codeController.text.trim();
+                                              if (code.isNotEmpty) {
+                                                setStateDialog(() {
+                                                  isJoining = true;
+                                                });
+                                                
+                                                final provider = Provider.of<QuizProvider>(context, listen: false);
+                                                final success = await provider.joinRoom(code);
+                                                
+                                                if (context.mounted) {
+                                                  Navigator.pop(context);
+                                                  if (success && provider.currentRoom != null) {
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (context) => const ParticipantWaitingRoomScreen(),
+                                                      ),
+                                                    );
+                                                  } else {
+                                                    ScaffoldMessenger.of(context).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text('Gagal bergabung: ${provider.errorMessage ?? "Kode room salah / tidak aktif"}'),
+                                                        backgroundColor: Colors.red,
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              }
+                                            },
+                                      child: isJoining
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                            )
+                                          : const Text("Gabung"),
+                                    ),
+                                  ],
+                                );
+                              }
                             );
                           },
                         );

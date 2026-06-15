@@ -18,6 +18,20 @@ class ParticipantWaitingRoomScreen extends StatelessWidget {
       );
     }
 
+    // Detect if current user has been kicked by the host
+    if (provider.hasBeenKicked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        provider.leaveRoom();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Anda telah dikeluarkan dari room oleh Host.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        Navigator.pop(context);
+      });
+    }
+
     // Auto navigate when room becomes active
     if (room.status == 'active') {
       WidgetsBinding.instance.addPostFrameCallback((_) {

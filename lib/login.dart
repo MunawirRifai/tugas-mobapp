@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:tubes_mobapp/dashboardpage.dart';
 import 'package:tubes_mobapp/RegisterPage.dart';
 import 'package:tubes_mobapp/ResetPasswordPage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -54,10 +53,6 @@ class _LoginPageState extends State<LoginPage> {
                 .signInWithPassword(email: savedEmail, password: savedPassword);
             if (response.user != null) {
               _showSnackBar('Login sidik jari berhasil!', Colors.green);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => DashboardPage()),
-              );
             }
           } catch (e) {
             _showSnackBar(
@@ -96,13 +91,18 @@ class _LoginPageState extends State<LoginPage> {
       );
       if (response.user != null) {
         _showSnackBar('Login successful!', Colors.green);
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => DashboardPage()),
-        );
       }
     } catch (e) {
-      _showSnackBar('Login failed: ${e.toString()}', Colors.red);
+      if (e is AuthException) {
+        if (e.message.toLowerCase().contains('invalid login credentials') ||
+            e.message.toLowerCase().contains('user not found')) {
+          _showSnackBar('Anda belum memiliki akun, silahkan daftar terlebih dahulu', Colors.red);
+        } else {
+          _showSnackBar('Login failed: ${e.message}', Colors.red);
+        }
+      } else {
+        _showSnackBar('Login failed: ${e.toString()}', Colors.red);
+      }
     } finally {
       setState(() {
         _isLoading = false;

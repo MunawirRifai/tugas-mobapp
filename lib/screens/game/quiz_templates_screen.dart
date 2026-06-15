@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:tubes_mobapp/providers/quiz_provider.dart';
-import 'package:tubes_mobapp/screens/quiz/host/host_waiting_room_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import './single_player_quiz_screen.dart';
+import './create_template_screen.dart';
 
-final List<Map<String, dynamic>> quizTemplates = [
+final List<Map<String, dynamic>> staticQuizTemplates = [
   {
     'title': 'Kuis Pengetahuan Umum',
-    'icon': Icons.public_rounded,
-    'color': Colors.orange,
+    'icon_name': 'public',
+    'color_name': 'orange',
     'description': 'Tantang wawasan Anda mengenai geografi, sejarah, dan fakta menarik di seluruh dunia!',
     'questions': [
       {
@@ -55,12 +55,57 @@ final List<Map<String, dynamic>> quizTemplates = [
         'jawaban_benar': 'D',
         'poin': 10,
       },
+      {
+        'pertanyaan': 'Samudra terluas di dunia adalah?',
+        'pilihan_a': 'Samudra Pasifik',
+        'pilihan_b': 'Samudra Atlantik',
+        'pilihan_c': 'Samudra Hindia',
+        'pilihan_d': 'Samudra Arktik',
+        'jawaban_benar': 'A',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Benua terbesar di dunia adalah?',
+        'pilihan_a': 'Benua Afrika',
+        'pilihan_b': 'Benua Asia',
+        'pilihan_c': 'Benua Amerika',
+        'pilihan_d': 'Benua Eropa',
+        'jawaban_benar': 'B',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Gunung tertinggi di dunia adalah?',
+        'pilihan_a': 'Gunung Kilimanjaro',
+        'pilihan_b': 'Gunung Fuji',
+        'pilihan_c': 'Gunung Everest',
+        'pilihan_d': 'Gunung Jayawijaya',
+        'jawaban_benar': 'C',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Logam mulia berwarna kuning yang sangat berharga adalah?',
+        'pilihan_a': 'Emas',
+        'pilihan_b': 'Perak',
+        'pilihan_c': 'Tembaga',
+        'pilihan_d': 'Perunggu',
+        'jawaban_benar': 'A',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Hewan mamalia terbesar di dunia adalah?',
+        'pilihan_a': 'Gajah Sumatra',
+        'pilihan_b': 'Jerapah',
+        'pilihan_c': 'Hiu Putih',
+        'pilihan_d': 'Paus Biru',
+        'jawaban_benar': 'D',
+        'poin': 10,
+      },
     ]
   },
   {
     'title': 'Kuis Flutter & Dart',
-    'icon': Icons.code_rounded,
-    'color': Colors.blue,
+    'icon_name': 'code',
+    'color_name': 'blue',
     'description': 'Kuis mengenai pemrograman Dart dan pengembangan aplikasi menggunakan SDK Flutter.',
     'questions': [
       {
@@ -100,7 +145,7 @@ final List<Map<String, dynamic>> quizTemplates = [
         'poin': 10,
       },
       {
-        'pertanyaan': 'Fungsi utama dari keyword \'async\' dan \'await\' di Dart adalah?',
+        'pertanyaan': "Fungsi utama dari keyword 'async' and 'await' di Dart adalah?",
         'pilihan_a': 'Sinkronisasi UI',
         'pilihan_b': 'Pemrograman Asinkron',
         'pilihan_c': 'OOP',
@@ -108,12 +153,57 @@ final List<Map<String, dynamic>> quizTemplates = [
         'jawaban_benar': 'B',
         'poin': 10,
       },
+      {
+        'pertanyaan': 'Folder mana di proyek Flutter yang menyimpan konfigurasi dependencies dan aset?',
+        'pilihan_a': 'pubspec.yaml',
+        'pilihan_b': 'android/',
+        'pilihan_c': 'build/',
+        'pilihan_d': 'lib/',
+        'jawaban_benar': 'A',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': "Apa kegunaan utama dari command 'flutter run'?",
+        'pilihan_a': 'Membuat proyek baru',
+        'pilihan_b': 'Menginstal SDK Flutter',
+        'pilihan_c': 'Menjalankan aplikasi',
+        'pilihan_d': 'Menghapus cache build',
+        'jawaban_benar': 'C',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Jenis widget yang tidak dapat berubah state-nya setelah dibuat adalah?',
+        'pilihan_a': 'StatelessWidget',
+        'pilihan_b': 'StatefulWidget',
+        'pilihan_c': 'InheritedWidget',
+        'pilihan_d': 'State',
+        'jawaban_benar': 'A',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Widget mana yang digunakan untuk memberikan padding/jarak di sekeliling widget anaknya?',
+        'pilihan_a': 'Container',
+        'pilihan_b': 'Padding',
+        'pilihan_c': 'Center',
+        'pilihan_d': 'SizedBox',
+        'jawaban_benar': 'B',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': "Fungsi dari method 'setState' pada StatefulWidget adalah?",
+        'pilihan_a': 'Menghapus widget',
+        'pilihan_b': 'Menginisialisasi state awal',
+        'pilihan_c': 'Memperbarui UI dengan state baru',
+        'pilihan_d': 'Mengambil data dari API',
+        'jawaban_benar': 'C',
+        'poin': 10,
+      },
     ]
   },
   {
     'title': 'Kuis Matematika & Logika',
-    'icon': Icons.calculate_rounded,
-    'color': Colors.teal,
+    'icon_name': 'calculate',
+    'color_name': 'teal',
     'description': 'Uji kecepatan berpikir logis dan matematis dengan persoalan angka sederhana.',
     'questions': [
       {
@@ -126,7 +216,7 @@ final List<Map<String, dynamic>> quizTemplates = [
         'poin': 10,
       },
       {
-        'pertanyaan': 'Sebuah segitiga memiliki alas 10 cm dan tinggi 8 cm, berapakah luasnya?',
+        'pertanyaan': 'Sebuah segitiga memiliki alas 10 cm and tinggi 8 cm, berapakah luasnya?',
         'pilihan_a': '80 cm2',
         'pilihan_b': '40 cm2',
         'pilihan_c': '20 cm2',
@@ -161,233 +251,332 @@ final List<Map<String, dynamic>> quizTemplates = [
         'jawaban_benar': 'B',
         'poin': 10,
       },
+      {
+        'pertanyaan': 'Hasil dari 5 + 3 x 2 adalah?',
+        'pilihan_a': '16',
+        'pilihan_b': '13',
+        'pilihan_c': '11',
+        'pilihan_d': '10',
+        'jawaban_benar': 'C',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Jika sepasang sepatu seharga Rp 150.000 diskon 20%, berapakah harga setelah diskon?',
+        'pilihan_a': 'Rp 120.000',
+        'pilihan_b': 'Rp 130.000',
+        'pilihan_c': 'Rp 100.000',
+        'pilihan_d': 'Rp 140.000',
+        'jawaban_benar': 'A',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Berapakah hasil dari akar kuadrat dari 81?',
+        'pilihan_a': '8',
+        'pilihan_b': '9',
+        'pilihan_c': '7',
+        'pilihan_d': '10',
+        'jawaban_benar': 'B',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Sebuah dadu dilempar sekali, berapakah peluang munculnya angka genap?',
+        'pilihan_a': '1/3',
+        'pilihan_b': '1/6',
+        'pilihan_c': '1/2',
+        'pilihan_d': '2/3',
+        'jawaban_benar': 'C',
+        'poin': 10,
+      },
+      {
+        'pertanyaan': 'Jika 3x = 21, berapakah nilai x?',
+        'pilihan_a': '7',
+        'pilihan_b': '6',
+        'pilihan_c': '8',
+        'pilihan_d': '9',
+        'jawaban_benar': 'A',
+        'poin': 10,
+      },
     ]
   }
 ];
 
-class QuizTemplatesScreen extends StatelessWidget {
+class QuizTemplatesScreen extends StatefulWidget {
   const QuizTemplatesScreen({super.key});
 
-  void _startQuizFromTemplate(BuildContext context, Map<String, dynamic> template) {
-    final nameController = TextEditingController(text: '${template['title']} Room');
-    final formKey = GlobalKey<FormState>();
+  @override
+  State<QuizTemplatesScreen> createState() => _QuizTemplatesScreenState();
+}
 
-    showDialog(
+class _QuizTemplatesScreenState extends State<QuizTemplatesScreen> {
+  List<Map<String, dynamic>> _customTemplates = [];
+  bool _isLoading = false;
+
+  final Map<String, Color> _colors = {
+    'orange': Colors.orange,
+    'blue': Colors.blue,
+    'teal': Colors.teal,
+    'purple': Colors.purple,
+    'red': Colors.red,
+  };
+
+  final Map<String, IconData> _icons = {
+    'public': Icons.public_rounded,
+    'code': Icons.code_rounded,
+    'calculate': Icons.calculate_rounded,
+    'book': Icons.book_rounded,
+    'star': Icons.star_rounded,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCustomTemplates();
+  }
+
+  Future<void> _loadCustomTemplates() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final response = await Supabase.instance.client
+          .from('quiz_templates')
+          .select()
+          .order('created_at', ascending: false);
+
+      if (mounted) {
+        setState(() {
+          _customTemplates = List<Map<String, dynamic>>.from(response);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading custom templates: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _deleteTemplate(String templateId) async {
+    final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(
-            'Buat Room Kuis',
-            style: TextStyle(fontWeight: FontWeight.bold, color: template['color']),
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Template?'),
+        content: const Text('Template kuis ini akan dihapus secara permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
           ),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Beri nama room kuis untuk template ini:',
-                  style: TextStyle(color: Colors.grey.shade600),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: 'Nama Room Kuis',
-                    prefixIcon: Icon(Icons.campaign, color: template['color']),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Nama room wajib diisi' : null,
-                ),
-              ],
-            ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: template['color'],
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                Navigator.pop(context); // close input dialog
-
-                // Show loading dialog
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => Center(
-                    child: Card(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(template['color'])),
-                            const SizedBox(width: 20),
-                            const Text('Membuat room & soal...', style: TextStyle(fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-
-                final provider = Provider.of<QuizProvider>(context, listen: false);
-                provider.clearError();
-
-                final code = await provider.createRoomWithQuestions(
-                  nameController.text.trim(),
-                  List<Map<String, dynamic>>.from(template['questions']),
-                );
-
-                if (context.mounted) {
-                  Navigator.pop(context); // close loading dialog
-                  
-                  if (code != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Room kuis "${nameController.text}" berhasil dibuat!'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HostWaitingRoomScreen(),
-                      ),
-                    );
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Gagal membuat room: ${provider.errorMessage ?? "Error tidak diketahui"}'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
-              },
-              child: const Text('Mulai Kuis', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
+
+    if (confirm == true) {
+      try {
+        await Supabase.instance.client.from('quiz_templates').delete().eq('id', templateId);
+        _loadCustomTemplates();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Template berhasil dihapus'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal menghapus template: $e'), backgroundColor: Colors.red),
+          );
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          color: Colors.grey.shade50,
-        ),
-        child: ListView.builder(
-          padding: const EdgeInsets.all(20),
-          itemCount: quizTemplates.length,
-          itemBuilder: (context, index) {
-            final template = quizTemplates[index];
-            final color = template['color'] as Color;
-            final questions = template['questions'] as List;
+    final List<Map<String, dynamic>> allTemplates = [];
+    
+    // Add static templates
+    allTemplates.addAll(staticQuizTemplates);
 
-            return Card(
-              margin: const EdgeInsets.only(bottom: 20),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              elevation: 4,
-              shadowColor: color.withOpacity(0.1),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: ExpansionTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: color.withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(template['icon'], color: color, size: 28),
-                  ),
-                  title: Text(
-                    template['title'],
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    '${questions.length} Soal | ${template['description']}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                  ),
-                  childrenPadding: const EdgeInsets.all(16),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Pratinjau Soal:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                    const SizedBox(height: 10),
-                    ...List.generate(questions.length, (qIndex) {
-                      final q = questions[qIndex];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey.shade200),
+    // Add fetched dynamic templates
+    allTemplates.addAll(_customTemplates);
+
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+
+    return Scaffold(
+      body: _isLoading && allTemplates.length <= staticQuizTemplates.length
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadCustomTemplates,
+              child: ListView.builder(
+                padding: const EdgeInsets.all(20),
+                itemCount: allTemplates.length,
+                itemBuilder: (context, index) {
+                  final template = allTemplates[index];
+                  
+                  // Map color and icon
+                  final colorName = template['color_name'] ?? 'orange';
+                  final iconName = template['icon_name'] ?? 'public';
+                  
+                  final color = _colors[colorName] ?? Colors.orange;
+                  final iconData = _icons[iconName] ?? Icons.public_rounded;
+                  
+                  final questions = template['questions'] as List;
+                  final isCustom = template.containsKey('id');
+                  final canDelete = isCustom && template['creator_id'] == currentUserId;
+
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 20),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    elevation: 4,
+                    shadowColor: color.withOpacity(0.1),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: ExpansionTile(
+                        leading: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: color.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(iconData, color: color, size: 28),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        title: Row(
                           children: [
-                            Text(
-                              '${qIndex + 1}. ${q['pertanyaan']}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            Expanded(
+                              child: Text(
+                                template['title'] ?? 'Kuis Tanpa Nama',
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
                             ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                _buildChoiceBadge('A', q['pilihan_a'], q['jawaban_benar'] == 'A'),
-                                _buildChoiceBadge('B', q['pilihan_b'], q['jawaban_benar'] == 'B'),
-                                _buildChoiceBadge('C', q['pilihan_c'], q['jawaban_benar'] == 'C'),
-                                _buildChoiceBadge('D', q['pilihan_d'], q['jawaban_benar'] == 'D'),
-                              ],
-                            ),
+                            if (isCustom)
+                              Container(
+                                margin: const EdgeInsets.only(left: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  'Kustom',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.blue.shade900,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
-                      );
-                    }),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: color,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 4,
-                        shadowColor: color.withOpacity(0.4),
+                        subtitle: Text(
+                          '${questions.length} Soal | ${template['description'] ?? ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                        ),
+                        trailing: canDelete
+                            ? IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                onPressed: () => _deleteTemplate(template['id']),
+                              )
+                            : null,
+                        childrenPadding: const EdgeInsets.all(16),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Pratinjau Soal:',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                          const SizedBox(height: 10),
+                          ...List.generate(questions.length, (qIndex) {
+                            final q = questions[qIndex];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.grey.shade200),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${qIndex + 1}. ${q['pertanyaan']}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: [
+                                      _buildChoiceBadge('A', q['pilihan_a'] ?? '', false),
+                                      _buildChoiceBadge('B', q['pilihan_b'] ?? '', false),
+                                      _buildChoiceBadge('C', q['pilihan_c'] ?? '', false),
+                                      _buildChoiceBadge('D', q['pilihan_d'] ?? '', false),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: color,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              elevation: 4,
+                              shadowColor: color.withOpacity(0.4),
+                            ),
+                            icon: const Icon(Icons.play_circle_fill, size: 22),
+                            label: const Text(
+                              'Mulai Sekarang',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SinglePlayerQuizScreen(
+                                    quizTitle: template['title'] ?? 'Kuis',
+                                    themeColor: color,
+                                    questions: List<Map<String, dynamic>>.from(template['questions']),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                      icon: const Icon(Icons.play_circle_fill, size: 22),
-                      label: const Text(
-                        'Mulai Kuis dengan Template Ini',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                      onPressed: () => _startQuizFromTemplate(context, template),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            );
-          },
-        ),
+            ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.amber.shade700,
+        foregroundColor: Colors.white,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const CreateTemplateScreen()),
+          ).then((result) {
+            if (result == true) {
+              _loadCustomTemplates();
+            }
+          });
+        },
+        child: const Icon(Icons.add),
       ),
     );
   }

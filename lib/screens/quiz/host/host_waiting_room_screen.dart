@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../providers/quiz_provider.dart';
+import '../../../models/participant_model.dart';
 import 'host_quiz_screen.dart';
 
 class HostWaitingRoomScreen extends StatelessWidget {
@@ -45,7 +47,7 @@ class HostWaitingRoomScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Card(
+                 Card(
                   color: Colors.white.withOpacity(0.1),
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -65,6 +67,19 @@ class HostWaitingRoomScreen extends StatelessWidget {
                             fontSize: 48,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 4,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: QrImageView(
+                            data: room.code,
+                            version: QrVersions.auto,
+                            size: 150.0,
                           ),
                         ),
                       ],
@@ -119,26 +134,55 @@ class HostWaitingRoomScreen extends StatelessWidget {
                           itemBuilder: (context, index) {
                             final player = provider.participants[index];
                             return Container(
-                              alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: Colors.white.withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: Colors.white24),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              child: Stack(
                                 children: [
-                                  const Icon(Icons.person, color: Colors.amber, size: 20),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      player.username,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
+                                  Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 12.0, right: 32.0),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(Icons.person, color: Colors.amber, size: 20),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              player.username,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 4,
+                                    right: 4,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        _showKickConfirmation(context, provider, player);
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.withOpacity(0.8),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.close,
+                                          color: Colors.white,
+                                          size: 14,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -168,7 +212,7 @@ class HostWaitingRoomScreen extends StatelessWidget {
                           }
                         },
                   child: const Text(
-                    'MULAI KUIS',
+                     'MULAI KUIS',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -181,6 +225,48 @@ class HostWaitingRoomScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _showKickConfirmation(BuildContext context, QuizProvider provider, ParticipantModel player) {
+    showDialog(
+      context: context,
+      builder: (BuildContext ctx) {
+        return AlertDialog(
+          title: const Text('Keluarkan Pemain'),
+          content: Text('Apakah Anda yakin ingin mengeluarkan ${player.username} dari room?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await provider.kickParticipant(player.userId);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('${player.username} telah dikeluarkan.')),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Gagal mengeluarkan: ${e.toString()}'),
+                        backgroundColor: Colors.redAccent,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Keluarkan'),
+            ),
+          ],
+        );
+      },
     );
   }
 }
