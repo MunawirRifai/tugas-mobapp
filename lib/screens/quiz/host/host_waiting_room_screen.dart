@@ -2,15 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../providers/quiz_provider.dart';
+import '../../../providers/audio_provider.dart';
 import '../../../models/participant_model.dart';
 import 'host_quiz_screen.dart';
 
-class HostWaitingRoomScreen extends StatelessWidget {
+class HostWaitingRoomScreen extends StatefulWidget {
   const HostWaitingRoomScreen({super.key});
+
+  @override
+  State<HostWaitingRoomScreen> createState() => _HostWaitingRoomScreenState();
+}
+
+class _HostWaitingRoomScreenState extends State<HostWaitingRoomScreen> {
+  late AudioProvider _audioProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _audioProvider = Provider.of<AudioProvider>(context, listen: false);
+      _audioProvider.playLobbyMusic();
+    });
+  }
+
+  @override
+  void dispose() {
+    _audioProvider.stopMusic();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<QuizProvider>(context);
+    final audioProvider = Provider.of<AudioProvider>(context);
     final room = provider.currentRoom;
 
     if (room == null) {
@@ -32,6 +56,12 @@ class HostWaitingRoomScreen extends StatelessWidget {
             Navigator.pop(context);
           },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(audioProvider.isMuted ? Icons.volume_off : Icons.volume_up),
+            onPressed: () => audioProvider.toggleMute(),
+          ),
+        ],
       ),
       body: Container(
         decoration: const BoxDecoration(

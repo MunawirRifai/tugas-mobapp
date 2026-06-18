@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/quiz_provider.dart';
+import '../../../providers/audio_provider.dart';
 import 'participant_leaderboard_screen.dart';
 
 class ParticipantQuizScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class _ParticipantQuizScreenState extends State<ParticipantQuizScreen> with Sing
   late AnimationController _pulsationController;
   late Animation<double> _pulseAnimation;
   bool _isBuzzing = false;
+  late AudioProvider _audioProvider;
 
   @override
   void initState() {
@@ -26,10 +28,16 @@ class _ParticipantQuizScreenState extends State<ParticipantQuizScreen> with Sing
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
       CurvedAnimation(parent: _pulsationController, curve: Curves.easeInOut),
     );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _audioProvider = Provider.of<AudioProvider>(context, listen: false);
+      _audioProvider.playGameMusic();
+    });
   }
 
   @override
   void dispose() {
+    _audioProvider.stopMusic();
     _pulsationController.dispose();
     super.dispose();
   }
@@ -66,6 +74,7 @@ class _ParticipantQuizScreenState extends State<ParticipantQuizScreen> with Sing
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<QuizProvider>(context);
+    final audioProvider = Provider.of<AudioProvider>(context);
     final room = provider.currentRoom;
     final question = provider.currentQuestion;
 
@@ -94,6 +103,12 @@ class _ParticipantQuizScreenState extends State<ParticipantQuizScreen> with Sing
           backgroundColor: Colors.teal,
           foregroundColor: Colors.white,
           automaticallyImplyLeading: false,
+          actions: [
+            IconButton(
+              icon: Icon(audioProvider.isMuted ? Icons.volume_off : Icons.volume_up, color: Colors.white),
+              onPressed: () => audioProvider.toggleMute(),
+            ),
+          ],
         ),
         body: Container(
           decoration: const BoxDecoration(
@@ -131,6 +146,12 @@ class _ParticipantQuizScreenState extends State<ParticipantQuizScreen> with Sing
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            icon: Icon(audioProvider.isMuted ? Icons.volume_off : Icons.volume_up, color: Colors.white),
+            onPressed: () => audioProvider.toggleMute(),
+          ),
+        ],
       ),
       body: Container(
         decoration: const BoxDecoration(

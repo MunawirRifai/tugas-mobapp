@@ -1,14 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/quiz_provider.dart';
+import '../../../providers/audio_provider.dart';
 import 'host_leaderboard_screen.dart';
 
-class HostQuizScreen extends StatelessWidget {
+class HostQuizScreen extends StatefulWidget {
   const HostQuizScreen({super.key});
+
+  @override
+  State<HostQuizScreen> createState() => _HostQuizScreenState();
+}
+
+class _HostQuizScreenState extends State<HostQuizScreen> {
+  late AudioProvider _audioProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _audioProvider = Provider.of<AudioProvider>(context, listen: false);
+      _audioProvider.playGameMusic();
+    });
+  }
+
+  @override
+  void dispose() {
+    _audioProvider.stopMusic();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<QuizProvider>(context);
+    final audioProvider = Provider.of<AudioProvider>(context);
     final room = provider.currentRoom;
     final question = provider.currentQuestion;
 
@@ -36,6 +60,10 @@ class HostQuizScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         actions: [
+          IconButton(
+            icon: Icon(audioProvider.isMuted ? Icons.volume_off : Icons.volume_up, color: Colors.white),
+            onPressed: () => audioProvider.toggleMute(),
+          ),
           IconButton(
             icon: const Icon(Icons.exit_to_app, color: Colors.white),
             onPressed: () {
