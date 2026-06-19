@@ -98,6 +98,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final audioProvider = Provider.of<AudioProvider>(context);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -111,6 +113,14 @@ class _DashboardPageState extends State<DashboardPage> {
         elevation: 0,
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: Icon(
+              audioProvider.isMuted ? Icons.volume_off : Icons.volume_up,
+              color: currentIndex == 0 ? Colors.white : Colors.black54,
+            ),
+            onPressed: () => audioProvider.toggleMute(),
+            tooltip: audioProvider.isMuted ? 'Unmute' : 'Mute',
+          ),
           IconButton(
             icon: Icon(Icons.logout, color: currentIndex == 0 ? Colors.white : Colors.redAccent),
             onPressed: _logout,
