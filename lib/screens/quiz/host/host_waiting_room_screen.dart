@@ -15,6 +15,7 @@ class HostWaitingRoomScreen extends StatefulWidget {
 
 class _HostWaitingRoomScreenState extends State<HostWaitingRoomScreen> {
   late AudioProvider _audioProvider;
+  bool _isStartingQuiz = false;
 
   @override
   void initState() {
@@ -27,7 +28,9 @@ class _HostWaitingRoomScreenState extends State<HostWaitingRoomScreen> {
 
   @override
   void dispose() {
-    _audioProvider.stopMusic();
+    if (!_isStartingQuiz) {
+      _audioProvider.playMainMenuMusic();
+    }
     super.dispose();
   }
 
@@ -233,6 +236,9 @@ class _HostWaitingRoomScreenState extends State<HostWaitingRoomScreen> {
                       : () async {
                           await provider.startQuiz();
                           if (context.mounted) {
+                            setState(() {
+                              _isStartingQuiz = true;
+                            });
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(

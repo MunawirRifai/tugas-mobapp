@@ -10,6 +10,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:tubes_mobapp/providers/quiz_provider.dart';
 import 'package:tubes_mobapp/screens/quiz/participant/participant_waiting_room_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:tubes_mobapp/providers/audio_provider.dart';
+
 class DashboardPage extends StatefulWidget {
   @override
   _DashboardPageState createState() => _DashboardPageState();
@@ -17,6 +19,14 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   int currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<AudioProvider>(context, listen: false).playMainMenuMusic();
+    });
+  }
 
   final List<String> pageTitles = [
     "Buzzer Quiz Hub",

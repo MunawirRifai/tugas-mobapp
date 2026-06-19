@@ -17,6 +17,17 @@ class AudioProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> playMainMenuMusic() async {
+    try {
+      await _player.stop();
+      await _player.setReleaseMode(ReleaseMode.loop);
+      await _player.setVolume(_isMuted ? 0.0 : 1.0);
+      await _player.play(AssetSource('MainMenu_music.mp3'));
+    } catch (e) {
+      debugPrint('Error playing main menu music: $e');
+    }
+  }
+
   Future<void> playLobbyMusic() async {
     try {
       await _player.stop();

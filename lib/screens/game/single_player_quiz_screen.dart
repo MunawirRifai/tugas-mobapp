@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/audio_provider.dart';
 
 class SinglePlayerQuizScreen extends StatefulWidget {
   final String quizTitle;
@@ -26,10 +28,15 @@ class _SinglePlayerQuizScreenState extends State<SinglePlayerQuizScreen> {
   final List<String?> _userAnswers = [];
   bool _isFinished = false;
   String? _selectedOptionTemp; // Tracks selected option for animation delay
+  late AudioProvider _audioProvider;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _audioProvider = Provider.of<AudioProvider>(context, listen: false);
+      _audioProvider.playGameMusic();
+    });
     _startQuiz();
   }
 
@@ -104,11 +111,13 @@ class _SinglePlayerQuizScreenState extends State<SinglePlayerQuizScreen> {
   void dispose() {
     _timer?.cancel();
     _stopwatch.stop();
+    _audioProvider.playMainMenuMusic();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final audioProvider = Provider.of<AudioProvider>(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.quizTitle),
@@ -120,6 +129,12 @@ class _SinglePlayerQuizScreenState extends State<SinglePlayerQuizScreen> {
             _showExitConfirmation();
           },
         ),
+        actions: [
+          IconButton(
+            icon: Icon(audioProvider.isMuted ? Icons.volume_off : Icons.volume_up),
+            onPressed: () => audioProvider.toggleMute(),
+          ),
+        ],
       ),
       body: _isFinished ? _buildResultsView() : _buildGameplayView(),
     );

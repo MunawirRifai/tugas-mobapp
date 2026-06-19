@@ -13,6 +13,7 @@ class ParticipantWaitingRoomScreen extends StatefulWidget {
 
 class _ParticipantWaitingRoomScreenState extends State<ParticipantWaitingRoomScreen> {
   late AudioProvider _audioProvider;
+  bool _isStartingQuiz = false;
 
   @override
   void initState() {
@@ -25,7 +26,9 @@ class _ParticipantWaitingRoomScreenState extends State<ParticipantWaitingRoomScr
 
   @override
   void dispose() {
-    _audioProvider.stopMusic();
+    if (!_isStartingQuiz) {
+      _audioProvider.playMainMenuMusic();
+    }
     super.dispose();
   }
 
@@ -57,12 +60,17 @@ class _ParticipantWaitingRoomScreenState extends State<ParticipantWaitingRoomScr
     }
 
     // Auto navigate when room becomes active
-    if (room.status == 'active') {
+    if (room.status == 'active' && !_isStartingQuiz) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const ParticipantQuizScreen()),
-        );
+        if (mounted) {
+          setState(() {
+            _isStartingQuiz = true;
+          });
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const ParticipantQuizScreen()),
+          );
+        }
       });
     }
 

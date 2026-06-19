@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/quiz_provider.dart';
+import '../../../providers/audio_provider.dart';
 
 class ParticipantLeaderboardScreen extends StatelessWidget {
   const ParticipantLeaderboardScreen({super.key});
@@ -161,6 +162,7 @@ class ParticipantLeaderboardScreen extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: () {
+                    Provider.of<AudioProvider>(context, listen: false).playMainMenuMusic();
                     provider.leaveRoom();
                     Navigator.pop(context);
                   },
